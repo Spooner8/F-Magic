@@ -1,0 +1,15 @@
+.DS_Store
+node_modules
+/build
+/.svelte-kit
+/package
+.env
+.env.*
+!.env.example
+vite.config.js.timestamp-*
+vite.config.ts.timestamp-*
+
+# Sidecar binaries (ffmpeg, pandoc) are too large for git;
+# fetch them with scripts/fetch-sidecars.{ps1,sh}
+/src-tauri/binaries/*
+!/src-tauri/binaries/.gitkeep
