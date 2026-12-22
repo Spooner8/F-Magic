@@ -679,43 +679,44 @@ fn remove_pdf_pages(paths: &[PathBuf], page_spec: &str) -> Result<PathBuf, ToolE
 }
 
 fn images_to_pdf(paths: &[PathBuf]) -> Result<PathBuf, ToolError> {
-    use printpdf::{Image, ImageTransform, Mm, PdfDocument};
+    use printpdf::{
+        Mm, Op, PdfDocument, PdfPage, PdfSaveOptions, RawImage, RawImageData, RawImageFormat,
+        XObjectTransform,
+    };
 
     let first = paths.first().ok_or(ToolError::NoInput)?;
     let output = sibling_output(first, "bilder", "pdf");
 
-    let (doc, page1, layer1) = PdfDocument::new("F-Magic", Mm(210.0), Mm(297.0), "Seite 1");
-    let mut current = doc.get_page(page1).get_layer(layer1);
+    let mut doc = PdfDocument::new("F-Magic");
+    let mut pages = Vec::with_capacity(paths.len());
 
-    for (index, path) in paths.iter().enumerate() {
+    for path in paths {
         let dynamic_image = image::open(path).map_err(|e| ToolError::Image(e.to_string()))?;
         let rgb = dynamic_image.to_rgb8();
         let (width, height) = rgb.dimensions();
-        let image = Image {
-            image: printpdf::ImageXObject {
-                width: printpdf::Px(width as usize),
-                height: printpdf::Px(height as usize),
-                color_space: printpdf::ColorSpace::Rgb,
-                bits_per_component: printpdf::ColorBits::Bit8,
-                interpolate: true,
-                image_data: rgb.into_raw(),
-                image_filter: None,
-                clipping_bbox: None,
-                smask: None,
-            },
+        let raw = RawImage {
+            pixels: RawImageData::U8(rgb.into_raw()),
+            width: width as usize,
+            height: height as usize,
+            data_format: RawImageFormat::RGB8,
+            tag: Vec::new(),
         };
-
-        if index > 0 {
-            let (page, layer) = doc.add_page(Mm(210.0), Mm(297.0), format!("Seite {}", index + 1));
-            current = doc.get_page(page).get_layer(layer);
-        }
-
-        image.add_to_layer(current.clone(), ImageTransform::default());
+        let id = doc.add_image(&raw);
+        pages.push(PdfPage::new(
+            Mm(210.0),
+            Mm(297.0),
+            vec![Op::UseXobject {
+                id,
+                transform: XObjectTransform::default(),
+            }],
+        ));
     }
 
-    let file = std::fs::File::create(&output)?;
-    doc.save(&mut std::io::BufWriter::new(file))
-        .map_err(|e| ToolError::Pdf(e.to_string()))?;
+    let mut warnings = Vec::new();
+    let bytes = doc
+        .with_pages(pages)
+        .save(&PdfSaveOptions::default(), &mut warnings);
+    std::fs::write(&output, bytes)?;
 
     Ok(output)
 }
