@@ -2,8 +2,8 @@
   import { invoke } from "@tauri-apps/api/core";
   import { getCurrentWebview } from "@tauri-apps/api/webview";
   import { onMount } from "svelte";
-  import PieMenu, { type MenuAction, layoutFor } from "$lib/components/PieMenu.svelte";
-  import ParamPrompt from "$lib/components/ParamPrompt.svelte";
+  import PieMenu, { type MenuAction, layoutFor } from "#lib/components/PieMenu.svelte";
+  import ParamPrompt from "#lib/components/ParamPrompt.svelte";
 
   // Tools whose behaviour depends on a page spec the pie menu's single
   // click can't collect - picking one of these opens the in-overlay prompt
